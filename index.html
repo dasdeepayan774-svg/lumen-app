@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#10171A" />
+<title>Lumen AI Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #10171A;
+    --surface: #182226;
+    --border: #2A3A3E;
+    --text: #F3EFE6;
+    --text-muted: #8FA3A1;
+    --video: #E8A33D;
+    --image: #4FA8A0;
+    --chat: #C97BA0;
+    --danger: #E2857A;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  h1, h2, .brand { font-family: 'Sora', system-ui, sans-serif; }
+
+  #settings {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 24px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  #settings h1 { font-size: 26px; margin-bottom: 4px; }
+  #settings p { color: var(--text-muted); font-size: 14px; margin-top: 0; }
+  #settings input {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 15px;
+    margin: 16px 0;
+  }
+  #settings button, .primary-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--bg);
+    cursor: pointer;
+  }
+
+  #app { display: none; max-width: 480px; margin: 0 auto; height: 100%; display: none; flex-direction: column; }
+  #app.active { display: flex; }
+
+  header.top {
+    padding: 20px 20px 12px;
+  }
+  header.top h1 { font-size: 24px; margin: 0; }
+  header.top p { color: var(--text-muted); margin: 4px 0 0; font-size: 13px; }
+
+  main { flex: 1; overflow-y: auto; padding: 0 20px 20px; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  textarea, input[type=text] {
+    width: 100%;
+    background: var(--surface);
+    border: none;
+    border-radius: 16px;
+    padding: 16px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    resize: vertical;
+    min-height: 90px;
+  }
+  textarea::placeholder, input::placeholder { color: var(--text-muted); }
+
+  .result {
+    margin-top: 16px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .result img, .result video { width: 100%; display: block; }
+
+  .error-msg { color: var(--danger); font-size: 14px; margin-top: 12px; }
+
+  nav.tabs {
+    display: flex;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  nav.tabs button {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 12px 0 10px;
+    color: var(--text-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  nav.tabs button .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  nav.tabs button.active { color: var(--text); }
+
+  .bubble { max-width: 85%; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; font-size: 15px; line-height: 1.4; }
+  .bubble.assistant { background: var(--surface); }
+  .bubble.user { background: var(--chat); color: var(--bg); margin-left: auto; }
+  .chat-input-row { display: flex; gap: 10px; align-items: flex-end; margin-top: 12px; }
+  .chat-input-row textarea { min-height: 44px; max-height: 120px; }
+  .chat-input-row button {
+    width: 44px; height: 44px; border-radius: 22px; border: none;
+    background: var(--chat); color: var(--bg); font-size: 18px; flex-shrink: 0; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="settings">
+  <h1 class="brand">Lumen AI Studio</h1>
+  <p>First time setup — paste your backend URL below (the one Render gave you after deploying). You only need to do this once.</p>
+  <input id="apiBaseInput" type="text" placeholder="https://your-app.onrender.com" />
+  <button id="saveSettings" style="background: var(--video);">Save and continue</button>
+  <p id="settingsError" class="error-msg"></p>
+</div>
+
+<div id="app">
+  <header class="top">
+    <h1 class="brand">Lumen AI Studio</h1>
+    <p>Video, image and chat generation.</p>
+  </header>
+
+  <main>
+    <section id="screen-video" class="screen active">
+      <h2 class="brand" style="font-size:18px;">Generate video</h2>
+      <textarea id="videoPrompt" placeholder="A paper boat drifting down a rain-slicked street at night"></textarea>
+      <button class="primary-btn" id="videoBtn" style="background: var(--video); margin-top: 12px;">Generate video</button>
+      <p id="videoError" class="error-msg"></p>
+      <div id="videoResult"></div>
+    </section>
+
+    <section id="screen-image" class="screen">
+      <h2 class="brand" style="font-size:18px;">Generate image</h2>
+      <textarea id="imagePrompt" placeholder="A ceramic mug on a windowsill, soft morning light"></textarea>
+      <button class="primary-btn" id="imageBtn" style="background: var(--image); margin-top: 12px;">Generate image</button>
+      <p id="imageError" class="error-msg"></p>
+      <div id="imageResult"></div>
+    </section>
+
+    <section id="screen-chat" class="screen">
+      <h2 class="brand" style="font-size:18px;">Assistant</h2>
+      <div id="chatMessages"></div>
+      <div class="chat-input-row">
+        <textarea id="chatInput" placeholder="Describe your idea…"></textarea>
+        <button id="chatSend">↑</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-screen="video" class="active"><span class="dot" style="background:var(--video)"></span>Video</button>
+    <button data-screen="image"><span class="dot" style="background:var(--image)"></span>Image</button>
+    <button data-screen="chat"><span class="dot" style="background:var(--chat)"></span>Chat</button>
+  </nav>
+</div>
+
+<script>
+  // ---------- Settings ----------
+  let API_BASE = localStorage.getItem('lumen_api_base');
+
+  function showApp() {
+    document.getElementById('settings').style.display = 'none';
+    document.getElementById('app').classList.add('active');
+  }
+
+  if (API_BASE) {
+    showApp();
+  }
+
+  document.getElementById('saveSettings').addEventListener('click', () => {
+    const val = document.getElementById('apiBaseInput').value.trim().replace(/\/$/, '');
+    if (!val.startsWith('http')) {
+      document.getElementById('settingsError').textContent = 'Enter the full URL, starting with https://';
+      return;
+    }
+    API_BASE = val;
+    localStorage.setItem('lumen_api_base', val);
+    showApp();
+  });
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('nav.tabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('screen-' + btn.dataset.screen).classList.add('active');
+    });
+  });
+
+  // ---------- API helpers ----------
+  async function apiPost(path, body) {
+    const res = await fetch(API_BASE + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+
+  async function apiGet(path) {
+    const res = await fetch(API_BASE + path);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+
+  async function pollTask(taskId) {
+    const start = Date.now();
+    while (Date.now() - start < 5 * 60 * 1000) {
+      const task = await apiGet('/api/tasks/' + taskId);
+      if (task.status === 'SUCCEEDED') return task.output?.[0];
+      if (task.status === 'FAILED') throw new Error(task.failure || 'Generation failed');
+      await new Promise((r) => setTimeout(r, 4000));
+    }
+    throw new Error('Timed out waiting for the result');
+  }
+
+  // ---------- Video ----------
+  document.getElementById('videoBtn').addEventListener('click', async () => {
+    const prompt = document.getElementById('videoPrompt').value.trim();
+    const errorEl = document.getElementById('videoError');
+    const resultEl = document.getElementById('videoResult');
+    const btn = document.getElementById('videoBtn');
+    if (!prompt) return;
+    errorEl.textContent = '';
+    resultEl.innerHTML = '';
+    btn.textContent = 'Starting…';
+    btn.disabled = true;
+    try {
+      const { taskId } = await apiPost('/api/video/generate', { promptText: prompt });
+      btn.textContent = 'Generating…';
+      const output = await pollTask(taskId);
+      resultEl.innerHTML = '<div class="result"><video controls loop src="' + output + '"></video></div>';
+    } catch (err) {
+      errorEl.textContent = err.message;
+    } finally {
+      btn.textContent = 'Generate video';
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- Image ----------
+  document.getElementById('imageBtn').addEventListener('click', async () => {
+    const prompt = document.getElementById('imagePrompt').value.trim();
+    const errorEl = document.getElementById('imageError');
+    const resultEl = document.getElementById('imageResult');
+    const btn = document.getElementById('imageBtn');
+    if (!prompt) return;
+    errorEl.textContent = '';
+    resultEl.innerHTML = '';
+    btn.textContent = 'Starting…';
+    btn.disabled = true;
+    try {
+      const { taskId } = await apiPost('/api/image/generate', { promptText: prompt });
+      btn.textContent = 'Generating…';
+      const output = await pollTask(taskId);
+      resultEl.innerHTML = '<div class="result"><img src="' + output + '" /></div>';
+    } catch (err) {
+      errorEl.textContent = err.message;
+    } finally {
+      btn.textContent = 'Generate image';
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- Chat ----------
+  const chatHistory = [];
+  function renderChat() {
+    const el = document.getElementById('chatMessages');
+    el.innerHTML = chatHistory.map((m) =>
+      '<div class="bubble ' + m.role + '">' + m.content.replace(/</g, '&lt;') + '</div>'
+    ).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+  chatHistory.push({ role: 'assistant', content: "Tell me what you're trying to create — I'll help you shape the prompt." });
+  renderChat();
+
+  document.getElementById('chatSend').addEventListener('click', async () => {
+    const input = document.getElementById('chatInput');
+    const content = input.value.trim();
+    if (!content) return;
+    chatHistory.push({ role: 'user', content });
+    input.value = '';
+    renderChat();
+    try {
+      const { reply } = await apiPost('/api/chat/message', { messages: chatHistory });
+      chatHistory.push({ role: 'assistant', content: reply });
+    } catch (err) {
+      chatHistory.push({ role: 'assistant', content: 'Something went wrong: ' + err.message });
+    }
+    renderChat();
+  });
+</script>
+
+</body>
+</html>
